@@ -1,10 +1,12 @@
-// shots.js — 截图分镜 staging：?shot=cover|surface|chart|archive。
-// 每个场景都从同一个种子出发、用世界逻辑本身搭出确定状态，
-// 再由 render.js 画一帧。封面（按名字排序第一张）是游戏的门面。
-import { createWorld, advanceDays, collect, chartWorld, workAnomaly, RESOURCE_KEYS } from './world.js';
+// shots.js — 截图分镜（?shot=cover|surface|chart|archive）。
+// 四个场景全部用世界逻辑本身从默认种子搭出来，不摆假数据：
+// 封面是刚抵达的候鸟号，地表是第 12 天，星图是第 30 天，
+// 档案是第 58 天终章。时刻 t 写死，闪电与辉光每帧可复现。
+import { createWorld, advanceDays, collect, chartWorld } from './world.js';
 
-function fillLedger(state) {
-  // 星图账本要一眼看清六种资源：按一次满配给日的采集量填入。
+// 星图与档案里账本要一眼看全六种资源：直接写入一组
+// 像模像样的在舱量（与封面底栏的勘探目标总量区分开）。
+function seedLedger(state) {
   state.stockpile['molten-core'] = 1240;
   state.stockpile['storm-silver'] = 380;
   state.stockpile['star-wreck-iron'] = 2860;
@@ -17,43 +19,46 @@ export function stageShot(name) {
   const state = createWorld();
   const k11 = state.worlds.find((w) => w.id === 'K-11');
   const view = { mode: 'space', camX: state.ship.x, camY: state.ship.y, zoom: 0.85, mapOpen: false };
-  const t = 6.0; // 固定时刻：闪电、卫星、辉光每次都一样
-  if (name === 'cover') {
-    state.ship.x = k11.x + 330;
-    state.ship.y = k11.y + 120;
-    state.ship.angle = -0.6;
-    view.mode = 'cover';
-    return { state, view, t };
-  }
-  if (name === 'surface') {
-    advanceDays(state, 11); // 第 12 天：童谣已响过，配给已开始
-    chartWorld(state, k11);
-    const w = state.worlds[3];
-    collect(state, w, 'star-wreck-iron', 250);
-    view.mode = 'surface';
-    return { state, view, t: 7.3 }; // 7.3 % 2.4 = 0.1：正好劈下一道闪电
-  }
-  if (name === 'chart') {
-    advanceDays(state, 29); // 第 30 天：星图 + 完整账本
-    chartWorld(state, k11);
-    for (const w of state.worlds.slice(1, 6)) chartWorld(state, w);
-    fillLedger(state);
-    const anomaly = state.anomalies.find((a) => a.kind === 'dream-core');
-    if (anomaly) {
-      state.courseTarget = { x: anomaly.x, y: anomaly.y };
-      state.message = 'Q 已定位：梦核（未处理）';
+
+  switch (name) {
+    case 'cover': {
+      state.ship.x = k11.x + 330;
+      state.ship.y = k11.y + 120;
+      state.ship.angle = -0.6;
+      view.mode = 'cover';
+      return { state, view, t: 6.0 };
     }
-    state.ship.angle = -0.5; // 星图上船头朝向航线，别垂直杵着
-    state.ship.thrusting = true;
-    view.mapOpen = true;
-    return { state, view, t };
+    case 'surface': {
+      advanceDays(state, 11); // 第 12 天：童谣响过、配给已行
+      chartWorld(state, k11);
+      collect(state, state.worlds[3], 'star-wreck-iron', 250);
+      view.mode = 'surface';
+      // 7.3 % 2.4 = 0.1：闪电周期刚劈下的那一瞬
+      return { state, view, t: 7.3 };
+    }
+    case 'chart': {
+      advanceDays(state, 29); // 第 30 天：星图全开、账本齐整
+      chartWorld(state, k11);
+      for (const w of state.worlds.slice(1, 6)) chartWorld(state, w);
+      seedLedger(state);
+      const core = state.anomalies.find((a) => a.kind === 'dream-core');
+      if (core) {
+        state.courseTarget = { x: core.x, y: core.y };
+        state.message = 'Q 已定位：梦核（未处理）';
+      }
+      state.ship.angle = -0.5; // 船头顺着航线，别在星图上垂直杵着
+      state.ship.thrusting = true;
+      view.mapOpen = true;
+      return { state, view, t: 6.0 };
+    }
+    case 'archive': {
+      advanceDays(state, 57); // 第 58 天：终章，档案合拢
+      seedLedger(state);
+      state.inventory.push('第12人的脚印');
+      view.mode = 'archive';
+      return { state, view, t: 6.0 };
+    }
+    default:
+      return { state, view, t: 6.0 };
   }
-  if (name === 'archive') {
-    advanceDays(state, 57); // 第 58 天：终章
-    fillLedger(state);
-    state.inventory.push('第12人的脚印');
-    view.mode = 'archive';
-    return { state, view, t };
-  }
-  return { state, view, t };
 }

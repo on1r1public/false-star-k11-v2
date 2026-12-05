@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>伪星 K-11：它在借我们的梦醒来</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #070510; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  /* 仅供读屏软件播报，永不显示。 */
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html, body { background: #070510; height: 100%; margin: 0; overflow: hidden; }
+  #game { display: block; height: 100%; inset: 0; position: fixed; touch-action: none; width: 100%; }
+  /* 读屏播报专用：占位但永不真正显示。 */
+  #status { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 </style>
 </head>
 <body>
