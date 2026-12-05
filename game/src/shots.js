@@ -43,6 +43,8 @@ export function stageShot(name) {
       state.courseTarget = { x: anomaly.x, y: anomaly.y };
       state.message = 'Q 已定位：梦核（未处理）';
     }
+    state.ship.angle = -0.5; // 星图上船头朝向航线，别垂直杵着
+    state.ship.thrusting = true;
     view.mapOpen = true;
     return { state, view, t };
   }
